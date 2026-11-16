@@ -15,10 +15,22 @@ module BootpayStore::Concern::Rest
       table[@mode.to_sym]
     end
 
+    # 경로 조각이 빈 요청을 막는다.
+    # @comment_by Claude (alfred)
+    # @date: 26-11-16
+    # 빈 id 로 상세 메서드를 부르면 "orders/" 처럼 / 로 끝나거나 "orders//purchases" 처럼 // 가 생겨
+    # 서버가 목록이나 다른 엔드포인트로 라우팅한다(오류 없이 엉뚱한 응답). 이런 요청은 보내지 않고 실패 응답을 돌려준다.
+    def blank_path_segment?(uri)
+      path = uri.to_s.split('?').first.to_s.sub(%r{\A/}, '')
+      path.empty? || path.end_with?('/') || path.include?('//')
+    end
+
     # HTTP Request 기본 Method
     # Comment by Gosomi
     # Date: 2021-05-21
     def request(method: :post, uri:, payload: {}, headers: {}, params: nil)
+      # @date: 26-11-16 경로 id 가 비면 요청하지 않는다(blank_path_segment? 참고).
+      return BootpayStore::Response.new(false, message: "요청 경로에 빈 id 가 있습니다: #{uri}") if blank_path_segment?(uri)
       response = HTTP.headers(
         {
           Authorization:       @token.present? ? "Bearer #{@token}" : "Basic #{basic_authentification}",
@@ -55,6 +67,8 @@ module BootpayStore::Concern::Rest
     #    실제로는 성공한 요청이라 그대로 두면 원인을 못 찾는다. 그래서 원문 경로를 따로 둔다.
     # 성공 시 data 는 { body: '<원문 문자열>', content_type: '...' } 다.
     def request_raw(uri:, method: :get, params: nil, headers: {})
+      # @date: 26-11-16 경로 id 가 비면 요청하지 않는다(blank_path_segment? 참고).
+      return BootpayStore::Response.new(false, message: "요청 경로에 빈 id 가 있습니다: #{uri}") if blank_path_segment?(uri)
       response = HTTP.headers(
         {
           Authorization:       @token.present? ? "Bearer #{@token}" : "Basic #{basic_authentification}",
