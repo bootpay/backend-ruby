@@ -82,10 +82,12 @@ module BootpayStore::Concern::Rest
         [api_base_url(uri), uri].join('/'),
         params: params
       )
+      # @date: 26-12-03 headers(이름 소문자) 추가 — CSV 내려받기의 쪽 정보(x-total-count · x-page · x-limit · x-next-page)
       BootpayStore::Response.new(
         response.status.to_i == 200,
         body:         response.body.to_s,
-        content_type: response.headers['Content-Type'].to_s
+        content_type: response.headers['Content-Type'].to_s,
+        headers:      response.headers.to_h.transform_keys { |key| key.to_s.downcase }
       )
     rescue Exception => e
       BootpayStore::Response.new(

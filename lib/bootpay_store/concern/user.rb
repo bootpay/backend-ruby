@@ -326,6 +326,7 @@ module BootpayStore::Concern::User
     # @comment_by Claude (alfred)
     # @date: 26-11-13
     # 서버는 이 조회에 스코프 검사를 걸지 않는다(기존 계약 유지). role 은 다른 회원 API 와 맞춰 user 로 보낸다.
+    # @date: 26-12-03 서버가 가입과 같은 권한(user:user_create)을 검사한다 — 키에 그 권한이 없으면 권한 오류다
     def user_authenticate(user_standby_id:, verification_context: nil, idempotency_key: nil)
       request(
         uri:     "users/authenticate/#{user_standby_id}",
@@ -335,6 +336,22 @@ module BootpayStore::Concern::User
           'Bootpay-Role'    => 'user'
         },
         params:  { verification_context: verification_context }.compact
+      )
+    end
+
+    # 운영자 메모 · 태그 (PUT /v1/users/:id/memo) — 보낸 것만 바꾼다. memo "" 는 지우기, tags [] 는 지우기
+    # 회원 수정 권한(user:user_update)을 쓴다
+    # @comment_by ehowlsla
+    # @date: 26-12-03
+    def user_memo(user_id:, memo: nil, tags: nil, idempotency_key: nil)
+      request(
+        uri:     "users/#{user_id}/memo",
+        method:  :put,
+        headers: {
+          'Idempotency-Key' => idempotency_key.presence || SecureRandom.uuid,
+          'Bootpay-Role'    => 'user'
+        },
+        payload: { memo: memo, tags: tags }.compact
       )
     end
   end

@@ -17,6 +17,7 @@ module BootpayStore
     require_relative 'concern/mall_setting'
     require_relative 'concern/notice'
     require_relative 'concern/order'
+    require_relative 'concern/order_claim'
     require_relative 'concern/order_subscription'
     require_relative 'concern/payment'
     require_relative 'concern/payout'
@@ -49,6 +50,7 @@ module BootpayStore
     include MallSetting
     include Notice
     include Order
+    include OrderClaim
     include OrderSubscription
     include Payment
     include Payout

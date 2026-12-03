@@ -1,3 +1,5 @@
+require 'erb'
+
 module BootpayStore::Concern::Payment
   extend ActiveSupport::Concern
 
@@ -44,14 +46,16 @@ module BootpayStore::Concern::Payment
 
     # (관리자)
     # 주문 취소 요청을 반려처리 한다
-    def reject_order_cancel(idempotency_key: nil, order_cancellation_request_id:, message: nil)
+    # @date: 26-12-03 operator — 처리한 직원 표시(Bootpay-Operator 헤더, 퍼센트 인코딩). 기록용이지 권한 근거가 아니다
+    def reject_order_cancel(idempotency_key: nil, order_cancellation_request_id:, message: nil, operator: nil)
       request(
         uri:     "order/cancel/#{order_cancellation_request_id}/reject",
         method:  :put,
         headers: {
-          'Idempotency-Key' => idempotency_key.presence || SecureRandom.uuid,
-          'Bootpay-Role'    => 'supervisor'
-        },
+          'Idempotency-Key'  => idempotency_key.presence || SecureRandom.uuid,
+          'Bootpay-Role'     => 'supervisor',
+          'Bootpay-Operator' => operator.present? ? ERB::Util.url_encode(operator.to_s) : nil
+        }.compact,
         payload: {
                    message: message
                  }.compact
@@ -64,15 +68,16 @@ module BootpayStore::Concern::Payment
     #   params[:id] 를 order_cancellation_request_id 로 동일하게 취급한다. reject 와 이름이 달라 다른 값처럼
     #   보였던 문제를 order_cancellation_request_id: 로 맞춘다. 구 이름도 계속 받는다(하위호환).
     def approve_order_cancel(idempotency_key: nil, order_cancellation_request_id: nil,
-                             order_cancellation_request_history_id: nil, message: nil)
+                             order_cancellation_request_history_id: nil, message: nil, operator: nil)
       cancellation_id = order_cancellation_request_id.presence || order_cancellation_request_history_id
       request(
         uri:     "order/cancel/#{cancellation_id}/approve",
         method:  :put,
         headers: {
-          'Idempotency-Key' => idempotency_key.presence || SecureRandom.uuid,
-          'Bootpay-Role'    => 'supervisor'
-        },
+          'Idempotency-Key'  => idempotency_key.presence || SecureRandom.uuid,
+          'Bootpay-Role'     => 'supervisor',
+          'Bootpay-Operator' => operator.present? ? ERB::Util.url_encode(operator.to_s) : nil
+        }.compact,
         payload: {
                    message: message
                  }.compact
@@ -84,7 +89,10 @@ module BootpayStore::Concern::Payment
     # @date: 26-08-14
     # order_number 또는 order_id 로 필터. 둘 다 없으면 전체.
     # approve/reject/withdraw 에 넘길 :id 를 여기서 얻는다 — 이게 없어서 승인/반려가 사실상 쓸 수 없었다.
-    def order_cancel_list(order_number: nil, order_id: nil, idempotency_key: nil)
+    # @date: 26-12-03 주문을 정하지 않은 몰 전체 목록 조건 — status(enum 문자열 · 숫자, 배열은 콤마) · search_date_from/to · page · limit.
+    #   몰 전체 목록은 키에 supervisor:order_cancel_request_history_list 권한도 있어야 한다
+    def order_cancel_list(order_number: nil, order_id: nil, status: nil, search_date_from: nil, search_date_to: nil,
+                          page: nil, limit: nil, idempotency_key: nil)
       request(
         uri:     'order/cancel',
         method:  :get,
@@ -93,8 +101,13 @@ module BootpayStore::Concern::Payment
           'Bootpay-Role'    => 'user'
         },
         params:  {
-                   order_number: order_number,
-                   order_id:     order_id
+                   order_number:     order_number,
+                   order_id:         order_id,
+                   status:           Array(status).join(',').presence,
+                   search_date_from: search_date_from,
+                   search_date_to:   search_date_to,
+                   page:             page,
+                   limit:            limit
                  }.compact
       )
     end

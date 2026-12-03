@@ -27,5 +27,33 @@ module BootpayStore::Concern::Store
         }
       )
     end
+
+    # 몰이 게시한 이용약관 · 개인정보처리방침 (GET /v1/store/policies) → data: { list: [] }
+    # 운영 중이 아닌 몰은 422 MALL_INACTIVE(4501)
+    # @comment_by ehowlsla
+    # @date: 26-12-03
+    def get_store_policies(idempotency_key: nil)
+      request(
+        uri:     'store/policies',
+        method:  :get,
+        headers: {
+          'Idempotency-Key' => idempotency_key.presence || SecureRandom.uuid
+        }
+      )
+    end
+
+    # 쇼핑몰 화면 디자인 값 — 테마 · 강조색 · 글자 크기 · 모서리 · 상세 테마 (GET /v1/store/design)
+    # 운영 중이 아닌 몰은 422 MALL_INACTIVE(4501)
+    # @comment_by ehowlsla
+    # @date: 26-12-03
+    def get_store_design(idempotency_key: nil)
+      request(
+        uri:     'store/design',
+        method:  :get,
+        headers: {
+          'Idempotency-Key' => idempotency_key.presence || SecureRandom.uuid
+        }
+      )
+    end
   end
 end

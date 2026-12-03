@@ -1,5 +1,30 @@
 ### Unreleased
 
+- 반품 · 교환 API 12종 추가 (`/v1/order/claims`) — `order_claims` · `order_claim_detail` · `order_claim_create` ·
+  `order_claim_withdraw` · `order_claim_calculate` · `order_claim_approve` · `order_claim_reject` · `order_claim_pickup` ·
+  `order_claim_redeliver` · `order_claim_received` · `order_claim_refund` · `order_claim_complete`.
+  목록 · 상세는 회원(`user_id` · `user_jwt`)을 정하면 `user`, 아니면 몰 전체라 `supervisor`. 판매자 처리는 `supervisor`,
+  신청 · 철회는 `user`. 환불 조정은 `deduction_amount` · `waive_return_fee` · `final_amount` 셋뿐이다.
+  `operator:` 는 `Bootpay-Operator` 헤더(퍼센트 인코딩)로 간다. 동시 처리 충돌은 400 `CLAIM_ALREADY_PROCESSED`(11463).
+- 커머스 웹훅(서명) 6종 추가 (`/v1/webhook/commerce`, supervisor) — `commerce_webhook` · `commerce_webhook_update` ·
+  `commerce_webhook_secret_rotate` · `commerce_webhook_secret_reveal` · `commerce_webhook_deliveries` · `commerce_webhook_test`.
+  이벤트 상수 `BootpayStore::Concern::Webhook::COMMERCE_WEBHOOK_EVENT_*`.
+- 주문 — `order_export`(CSV, `GET /v1/orders/export`) · `order_summary`(`GET /v1/orders/summary`) — 둘 다 `supervisor:order_list`,
+  `order_purchases_bulk_update`(`PUT /v1/order-purchases`, 줄별 결과 · 100줄) · `delivery_companies`(`GET /v1/delivery-companies`).
+  `orders` 에 `progress_status` · `claim_status` · `use_delivery` 인자 추가.
+- `order_cancel_list` 에 몰 전체 목록 조건(`status` · `search_date_from/to` · `page` · `limit`),
+  `approve_order_cancel` · `reject_order_cancel` 에 `operator:` 추가.
+- 상품 — `product_images_upload`(`POST /v1/products/images`) · `product_stock` · `product_stock_update`(`/v1/products/:id/stock`) ·
+  `products_operator` · `product_operator_detail`(`view=all`) · `product_export`(`GET /v1/products/export`).
+- `get_store_policies` · `get_store_design` (`/v1/store/policies` · `/v1/store/design`), `user_memo` (`PUT /v1/users/:id/memo`).
+- 원문 응답(`request_raw`)의 `data` 에 `headers`(이름 소문자) 추가 — CSV 쪽 정보 `x-total-count` · `x-page` · `x-limit` · `x-next-page`.
+- 서버 동작 변경 안내 (commerce-api 배포와 함께)
+  - 공개 `client_key` 로 부르는 주문 목록 · 상세 · 월별은 회원 JWT 가 있어야 한다(없으면 403). 이 SDK 는 비밀 키로 부르므로 영향 없음.
+  - 상품 `images` 는 이 몰 저장소 주소(`product_images_upload` 응답)나 그 상품에 이미 저장된 주소만 — 외부 주소는 422
+    `PRODUCT_IMAGE_URL_NOT_ALLOWED`(1521). `options` 는 JSON 본문으로만(multipart 에서는 400).
+  - `user_authenticate`(`/v1/users/authenticate`)는 키에 `user:user_create` 권한이 필요하다.
+  - `GET /v1/projects/me` 는 몰 설정 조회 권한이 없는 연동키에 방화벽 IP · 웹훅 주소 · OAuth 키를 비워 준다.
+  - 인가 정책 위반 오류 코드 `-53`(`API_POLICY_DENIED`) — 현재는 기록만 하고 막지 않는다.
 - 커머스 쿠폰 API 3종 추가 — `coupon_list` · `coupon_available` · `coupon_download` (`/v1/coupon`).
 - 커머스 적립금 API 2종 추가 — `point_balance` · `point_transactions` (`/v1/point`).
 - 장바구니 주문 미리보기 추가 — `cart_order_preview` (`POST /v1/cart/order-preview`).
